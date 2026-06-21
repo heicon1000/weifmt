@@ -1,0 +1,9 @@
+[package]
+name = "weifmt"
+version = "0.1.0"
+edition = "2021"
+authors = ["Moritz Schulz"]
+license = "MIT"
+description = "Format wei amounts as decimal denomination strings with integer arithmetic"
+
+[dependencies]
