@@ -1,31 +1,27 @@
-//! weifmt - early skeleton, formatter inlined.
+//! weifmt - render wei amounts as decimal denomination strings.
+
+mod format;
 
 use std::env;
 use std::process::ExitCode;
 
-fn format_ether(value: u128) -> String {
-    let scale = 10u128.pow(18);
-    let whole = value / scale;
-    let fraction = value % scale;
-    format!("{}.{}", whole, fraction)
+use format::{format_units, parse_units};
+
+fn run(args: &[String]) -> Result<String, String> {
+    let raw = args.first().ok_or_else(|| String::from("no amount given"))?;
+    let wei = parse_units(raw, 0).map_err(|error| error.to_string())?;
+    Ok(format!("{} ether", format_units(wei, 18, true)))
 }
 
 fn main() -> ExitCode {
-    let mut args = env::args().skip(1);
-    let raw = match args.next() {
-        Some(value) => value,
-        None => {
-            eprintln!("error: no amount given");
-            return ExitCode::from(2);
-        }
-    };
-    match raw.parse::<u128>() {
-        Ok(wei) => {
-            println!("{} ether", format_ether(wei));
+    let args: Vec<String> = env::args().skip(1).collect();
+    match run(&args) {
+        Ok(line) => {
+            println!("{}", line);
             ExitCode::SUCCESS
         }
-        Err(_) => {
-            eprintln!("error: amount is not an integer");
+        Err(text) => {
+            eprintln!("error: {}", text);
             ExitCode::from(2)
         }
     }
