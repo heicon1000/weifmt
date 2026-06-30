@@ -1,16 +1,29 @@
 //! weifmt - render wei amounts as decimal denomination strings.
 
+mod cli;
 mod format;
 
 use std::env;
 use std::process::ExitCode;
 
+use cli::{parse_args, CliError};
 use format::{format_units, parse_units};
 
-fn run(args: &[String]) -> Result<String, String> {
-    let raw = args.first().ok_or_else(|| String::from("no amount given"))?;
-    let wei = parse_units(raw, 0).map_err(|error| error.to_string())?;
-    Ok(format!("{} ether", format_units(wei, 18, true)))
+enum Failure {
+    Help(String),
+    Message(String),
+}
+
+fn run(args: &[String]) -> Result<String, Failure> {
+    let config = match parse_args(args) {
+        Ok(config) => config,
+        Err(CliError::Help) => return Err(Failure::Help(cli::help_text())),
+        Err(error) => return Err(Failure::Message(error.to_string())),
+    };
+    let wei = parse_units(&config.amount, config.input_decimals)
+        .map_err(|error| Failure::Message(error.to_string()))?;
+    let rendered = format_units(wei, config.decimals, config.trim);
+    Ok(format!("{} {}", rendered, config.unit))
 }
 
 fn main() -> ExitCode {
@@ -20,7 +33,11 @@ fn main() -> ExitCode {
             println!("{}", line);
             ExitCode::SUCCESS
         }
-        Err(text) => {
+        Err(Failure::Help(text)) => {
+            println!("{}", text);
+            ExitCode::SUCCESS
+        }
+        Err(Failure::Message(text)) => {
             eprintln!("error: {}", text);
             ExitCode::from(2)
         }
