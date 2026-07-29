@@ -156,8 +156,27 @@ mod tests {
     }
 
     #[test]
+    fn keep_zeros_disables_trim() {
+        let config = parse_args(&args(&["1", "--from", "ether", "--keep-zeros"])).unwrap();
+        assert_eq!(config.input_decimals, 18);
+        assert!(!config.trim);
+    }
+
+    #[test]
+    fn decimals_override_wins() {
+        let config = parse_args(&args(&["1", "--unit", "gwei", "--decimals", "6"])).unwrap();
+        assert_eq!(config.decimals, 6);
+    }
+
+    #[test]
     fn rejects_unknown_unit() {
         let error = parse_args(&args(&["1", "--unit", "szabo"])).unwrap_err();
         assert_eq!(error, CliError::UnknownUnit("szabo".to_string()));
+    }
+
+    #[test]
+    fn rejects_overflowing_decimals() {
+        let error = parse_args(&args(&["1", "--decimals", "99"])).unwrap_err();
+        assert_eq!(error, CliError::BadDecimals("99".to_string()));
     }
 }
