@@ -131,6 +131,18 @@ mod tests {
     }
 
     #[test]
+    fn formats_zero() {
+        assert_eq!(format_units(0, 18, true), "0");
+    }
+
+    #[test]
+    fn caps_decimals_at_max() {
+        let rendered = format_units(1, 40, true);
+        assert_eq!(rendered.matches('.').count(), 1);
+        assert!(rendered.starts_with("0."));
+    }
+
+    #[test]
     fn gwei_uses_nine_decimals() {
         assert_eq!(decimals_for("gwei"), Some(9));
         assert_eq!(format_units(2_500_000_000, 9, true), "2.5");
